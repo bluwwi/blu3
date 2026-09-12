@@ -80,11 +80,9 @@ export default function Home() {
                       </div>
                       <div className="flex relative flex-col w-full gap-2.5">
                         <Link href="/login" className="btn-get-started">
-                          <span className="music-note">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <span className="music-note py-2">
                               <path d="M9.09 2a.9.9 0 0 1 .99.827l7.19 4.727a.9.9 0 0 1-.125 1.6l-7.19 4.727a9 9 0 0 1-9-9L9.99 3.72a9 9 0 0 1-.01-.827zM22.29 6c0 1.27-.1 2.54-.29 3.71l.01.25L22 10l-1.71 5.33a1.8 1.8 0 0 1-1.72.88l-4.16-2.72a1.8 1.8 0 0 1-.88-1.72L12 14l-4.29-3.25c-.19-.14-.25-.31-.25-.49s.06-.35.18-.49l4.27-3.25L5.49 8.5c-.16-.32-.11-.66.08-.9l.01-.25z"/>
                               <circle cx="9" cy="6" r="3"/>
-                            </svg>
                           </span>
                         </Link>
                         <Link

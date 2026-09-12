@@ -1,4 +1,4 @@
-const CACHE = "blu3-mtgskq0y";
+const CACHE = "blu3-mtxvz7wq";
 
 const PRECACHE_URLS = ["/", "/browse", "/manifest.json"];
 
