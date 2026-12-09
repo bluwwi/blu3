@@ -1,12 +1,12 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Track } from "@/utils/types";
 import { fmtSec } from "@/utils/formatters";
 import Image from "next/image";
 import { Icon } from "@/hooks/useIcon";
 import { Slider } from "@/components/ui/slider";
 import { Profile } from "@/components/Profile";
-import { GitBranchIcon, XLogoIcon, FileArrowDownIcon } from "@phosphor-icons/react";
+import { GitBranchIcon, XLogoIcon } from "@phosphor-icons/react";
 
 function hashStr(s: string): number {
   let h = 0;
@@ -142,58 +142,6 @@ export function SquarePlayer({
   const morphTRef = useRef(1);
   const lastTsRef = useRef<number | null>(null);
   const scrollOffsetRef = useRef(0);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState(false);
-
-  const handleDownload = async () => {
-    if (!track?.videoId || downloading) return;
-    const token = typeof window !== "undefined" ? localStorage.getItem("blu3_token") : null;
-    if (!token) return;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    setDownloading(true);
-    setDownloadError(false);
-    try {
-      const headers: Record<string, string> = { "Content-Type": "application/json" };
-      headers["Authorization"] = `Bearer ${token}`;
-      const resolveRes = await fetch(`${apiUrl}/api/resolve-download`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          videoId: track.videoId,
-          name: track.name,
-          artists: track.artists?.map((a) => a.name).join(", "),
-          duration: track.duration_ms,
-        }),
-      });
-      if (!resolveRes.ok) {
-        setDownloadError(true);
-        setTimeout(() => setDownloadError(false), 3000);
-        return;
-      }
-      const resolveData = await resolveRes.json();
-      if (!resolveData.audioUrl) {
-        setDownloadError(true);
-        setTimeout(() => setDownloadError(false), 3000);
-        return;
-      }
-      const res = await fetch(`${apiUrl}/api/audio/${track.videoId}?token=${token}`);
-      if (!res.ok) throw new Error("Failed to fetch audio");
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${track.name ?? "track"} - ${track.artists?.map((a) => a.name).join(", ") ?? "blu3"}.mp3`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setDownloadError(true);
-      setTimeout(() => setDownloadError(false), 3000);
-    } finally {
-      setDownloading(false);
-    }
-  };
 
   useEffect(() => {
     if (hideWaves) return;
@@ -452,24 +400,7 @@ export function SquarePlayer({
         </div>
       </div>
       <div className="w-full pt-6 flex justify-between items-center -ml-4 sm:-ml-1 -mt-4 px-4 sm:px-1">
-        <div className="flex gap-2 items-center">
-          {track?.videoId && (
-            <button
-              onClick={handleDownload}
-              disabled={downloading}
-              className={`flex gap-1 items-center text-xs transition-all duration-300 disabled:opacity-50 cursor-pointer ${
-                downloadError
-                  ? "text-red-400"
-                  : "text-white/80 hover:text-white"
-              }`}
-              aria-label="Download"
-              title={downloadError ? "Download not available for this track" : "Download"}
-            >
-              <FileArrowDownIcon size={22} weight="regular" />
-              {downloading ? "Downloading..." : downloadError ? "Unavailable" : "Download"}
-            </button>
-          )}
-        </div>
+        <div className="flex gap-2 items-center" />
         <div className="flex gap-2 items-center">
           <a
             href="https://github.com/bluwwi/blu3"
