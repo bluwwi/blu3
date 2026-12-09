@@ -13,20 +13,31 @@ export interface AuthUser {
 }
 
 export function useAuth() {
-  const { data: session, isPending } = authClient.useSession();
+  const { data: session, isPending, refetch } = authClient.useSession();
 
+  // Re-check the cookie when the tab regains focus. Never delete local state
+  // on a failed/aborted request: a single network blip used to look like a
+  // full logout.
   useEffect(() => {
-    if (session?.session?.token) {
-      localStorage.setItem("blu3_token", session.session.token);
-    } else if (!isPending) {
-      localStorage.removeItem("blu3_token");
-    }
-  }, [session, isPending]);
+    const refresh = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
+      void Promise.resolve(refetch()).catch(() => {});
+    };
+
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refetch]);
 
   const sessionUser = session?.user ?? null;
   const user = useMemo(() => {
     return sessionUser
-      ? { ...sessionUser, avatar: sessionUser.image } as AuthUser
+      ? ({ ...sessionUser, avatar: sessionUser.image } as AuthUser)
       : null;
   }, [sessionUser]);
   const loading = isPending;
@@ -38,7 +49,6 @@ export function useAuth() {
 
   const logout = useCallback(async () => {
     await authClient.signOut();
-    localStorage.removeItem("blu3_token");
   }, []);
 
   return { user, loading, login, logout };

@@ -4,7 +4,6 @@ import { Track } from "@/utils/types";
 import { resolveTrackSource } from "@/utils/ytdl";
 
 interface PlayerEngineConfig {
-  token?: string;
   nowPlaying: Track | null;
   isPlaying: boolean;
   volume: number;
@@ -88,7 +87,7 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
     const makeAudio = () => {
       const el = new Audio();
       el.preload = "auto";
-      el.crossOrigin = "anonymous";
+      el.crossOrigin = "use-credentials";
       el.style.display = "none";
       document.body.appendChild(el);
 
@@ -301,9 +300,8 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
     setMode("audio");
     lastModeRef.current = "audio";
 
-    const token = configRef.current.token;
     const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-    const streamingUrl = `${base}${url}${token ? `?token=${encodeURIComponent(token)}` : ""}`;
+    const streamingUrl = url.startsWith("http") ? url : `${base}${url}`;
 
     // Check if inactive element already has this URL buffered (Layer 2: preload)
     const inactive = getInactiveAudio();
@@ -465,7 +463,7 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
             setMode("idle");
             const track = configRef.current.nowPlaying;
             if (track?.videoId === videoId) {
-              resolveTrackSource(videoId, track.name ?? "", track.artists?.[0]?.name, configRef.current.token, track.duration_ms, "youtube", resolveAbortRef.current?.signal)
+              resolveTrackSource(videoId, track.name ?? "", track.artists?.[0]?.name, track.duration_ms, "youtube", resolveAbortRef.current?.signal)
                 .then((result) => {
                   if (lastVideoIdRef.current !== ytVideoId) { return; }
                   if (result.audioUrl) {
@@ -549,7 +547,7 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
 
     const signal = resolveAbortRef.current?.signal;
 
-    resolveTrackSource(videoId, track?.name ?? "", track?.artists?.[0]?.name, cfg1.token, track?.duration_ms, track?.source, signal)
+    resolveTrackSource(videoId, track?.name ?? "", track?.artists?.[0]?.name, track?.duration_ms, track?.source, signal)
       .then((result) => {
         if (videoId !== lastVideoIdRef.current) { return; }
         if (result.audioUrl) {
@@ -711,9 +709,11 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
   const preloadAudioData = useCallback((url: string) => {
     const inactive = getInactiveAudio();
     if (!inactive) return;
-    if (inactive.src === url) return;
+    const base = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+    const absoluteUrl = url.startsWith("http") ? url : `${base}${url}`;
+    if (inactive.src === absoluteUrl) return;
     inactive.preload = "auto";
-    inactive.src = url;
+    inactive.src = absoluteUrl;
     inactive.load();
     inactive.volume = 0;
   }, []);
@@ -735,7 +735,6 @@ export function usePlayerEngine(config: PlayerEngineConfig): PlayerEngineResult 
       track.videoId,
       track.name ?? "",
       track.artists?.[0]?.name,
-      configRef.current.token,
       track.duration_ms,
       track.source,
       signal,

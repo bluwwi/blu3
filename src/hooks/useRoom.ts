@@ -1,7 +1,7 @@
 "use client";
 import { useState, useCallback, useEffect } from "react";
+import { apiFetch } from "@/lib/api";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const ROOM_KEY = "blu3_room";
 
 export interface RoomInfo {
@@ -34,24 +34,18 @@ export function useRoom() {
 
   const createRoom = useCallback(
     async (name: string) => {
-      const token = localStorage.getItem("blu3_token");
-      if (!token) {
-        setError("Not logged in");
-        return null;
-      }
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API_URL}/api/rooms`, {
+        const res = await apiFetch("/api/rooms", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({ name }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(data.error || (res.status === 401 ? "Not logged in" : "Failed to create room"));
         setRoom(data.room);
         return data.room as RoomInfo;
       } catch (err: any) {
@@ -66,20 +60,14 @@ export function useRoom() {
 
   const joinRoom = useCallback(
     async (code: string) => {
-      const token = localStorage.getItem("blu3_token");
-      if (!token) {
-        setError("Not logged in");
-        return { room: null, error: "Not logged in" };
-      }
       setLoading(true);
       setError("");
       try {
-        const res = await fetch(`${API_URL}/api/rooms/${code}/join`, {
+        const res = await apiFetch(`/api/rooms/${code}/join`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${token}` },
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
+        if (!res.ok) throw new Error(data.error || (res.status === 401 ? "Not logged in" : "Failed to join room"));
         setRoom(data.room);
         return { room: data.room as RoomInfo, error: "" };
       } catch (err: any) {

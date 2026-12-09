@@ -8,8 +8,7 @@ import { Trash2, Plus } from "lucide-react";
 import { ScrollArea } from "@/components/ui/ScrollArea";
 import { Profile } from "@/components/Profile";
 import JoinCodeInput from "@/components/JoinCodeInput";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface LastTrack {
   videoId: string;
@@ -41,11 +40,7 @@ function useRooms(user: any, authLoading: boolean) {
       return;
     }
 
-    const token = localStorage.getItem("blu3_token");
-
-    fetch(`${API_URL}/api/rooms/user/mine`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    apiFetch("/api/rooms/user/mine")
       .then((r) => r.json())
       .then((data) => {
         setRooms(data.rooms ?? []);
@@ -71,13 +66,11 @@ export default function BrowsePage() {
   useEffect(() => {
     if (loading || !user || rooms.length > 0 || autoCreated.current) return;
     autoCreated.current = true;
-    const token = localStorage.getItem("blu3_token");
     const roomName = "Room " + Math.floor(1000 + Math.random() * 9000);
-    fetch(`${API_URL}/api/rooms`, {
+    apiFetch("/api/rooms", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ name: roomName }),
     })
@@ -97,17 +90,15 @@ export default function BrowsePage() {
 
   const handleCreate = async () => {
     setCreating(true);
-    const token = localStorage.getItem("blu3_token");
     try {
       const name = Array.from(
         { length: 16 },
         () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)],
       ).join("");
-      const res = await fetch(`${API_URL}/api/rooms`, {
+      const res = await apiFetch("/api/rooms", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ name }),
       });
@@ -121,11 +112,9 @@ export default function BrowsePage() {
   const handleDeleteRoom = async (e: React.MouseEvent, room: RoomInfo) => {
     e.stopPropagation();
     if (!confirm(`Delete room "${room.name}"? This cannot be undone.`)) return;
-    const token = localStorage.getItem("blu3_token");
     try {
-      const res = await fetch(`${API_URL}/api/rooms/${room.code}`, {
+      const res = await apiFetch(`/api/rooms/${room.code}`, {
         method: "DELETE",
-        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) removeRoom(room.id);
     } catch (err) {
@@ -135,11 +124,9 @@ export default function BrowsePage() {
   const handleLeaveRoom = async (e: React.MouseEvent, room: RoomInfo) => {
     e.stopPropagation();
     if (!confirm(`Leave room "${room.name}"?`)) return;
-    const token = localStorage.getItem("blu3_token");
     try {
-      const res = await fetch(`${API_URL}/api/rooms/${room.code}/leave`, {
+      const res = await apiFetch(`/api/rooms/${room.code}/leave`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) removeRoom(room.id);
     } catch (err) {
