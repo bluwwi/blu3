@@ -365,8 +365,9 @@ export function useRoomSocket({
         }
       };
       ws.onclose = () => {
-        setConnected(false);
         if (wsRef.current === ws) wsRef.current = null;
+        if (disposedRef.current || roomCodeRef.current !== code) return;
+        setConnected(false);
         scheduleReconnect();
       };
       ws.onerror = () => {};
