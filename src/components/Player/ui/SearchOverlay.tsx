@@ -230,7 +230,7 @@ export function SearchOverlay({
 
                     return (
                       <div
-                        key={index}
+                        key={key}
                         role="button"
                         tabIndex={0}
                         onClick={() => toggleSelect(track, index)}
@@ -346,8 +346,13 @@ export function SearchOverlay({
                     <ScrollArea className="px-2 pb-2 pt-1.5">
                       <div className="flex flex-row gap-2">
                         {results
-                          .filter((t, i) => selectedIds.has(getTrackKey(t, i)))
-                          .map((track, i) => {
+                          .map((track, index) => ({
+                            track,
+                            index,
+                            key: getTrackKey(track, index),
+                          }))
+                          .filter(({ key }) => selectedIds.has(key))
+                          .map(({ track, index, key }) => {
                             const thumbSrc =
                               track.image ||
                               (track.videoId
@@ -355,7 +360,7 @@ export function SearchOverlay({
                                 : undefined);
                             return (
                               <div
-                                key={getTrackKey(track, i)}
+                                key={key}
                                 className="flex w-fit shrink-0 items-center gap-2 rounded-md bg-white/15 px-2.5 py-1.5"
                               >
                                 <div className="h-8 w-8 shrink-0 overflow-hidden rounded bg-white/10">
@@ -379,7 +384,7 @@ export function SearchOverlay({
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    toggleSelect(track, i);
+                                    toggleSelect(track, index);
                                   }}
                                   className="ml-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-white/80 hover:text-white transition-colors cursor-pointer"
                                 >

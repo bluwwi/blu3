@@ -1,6 +1,7 @@
 "use client";
 import { Icon } from "@/hooks/useIcon";
 import { TrackImage } from "@/components/ui/TrackImage";
+import { Music2 } from "lucide-react";
 import { Track } from "@/utils/types";
 
 interface Props {
@@ -56,11 +57,22 @@ export function QueueTrackItem({
         }}
         className="relative group/img shrink-0 aspect-square rounded-lg"
       >
-        <TrackImage
-          src={track.image}
-          alt=""
-          className="h-full w-full rounded-lg object-cover transition-all duration-200 group-hover/img:brightness-50"
-        />
+        {track.image ? (
+          <TrackImage
+            src={track.image}
+            alt=""
+            className="h-full w-full rounded-lg object-cover transition-all duration-200 group-hover/img:brightness-50"
+            renderFallback={
+              <div className="flex h-full w-full items-center justify-center text-white/45">
+                <Music2 size={14} />
+              </div>
+            }
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-white/45">
+            <Music2 size={14} />
+          </div>
+        )}
 
         {isActive && (
           <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/45">
