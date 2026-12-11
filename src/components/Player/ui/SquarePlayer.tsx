@@ -5,6 +5,7 @@ import { fmtSec } from "@/utils/formatters";
 import Image from "next/image";
 import { Icon } from "@/hooks/useIcon";
 import { Slider } from "@/components/ui/slider";
+import { TrackImage } from "@/components/ui/TrackImage";
 import { Profile } from "@/components/Profile";
 import { GitBranchIcon, XLogoIcon } from "@phosphor-icons/react";
 
@@ -276,11 +277,12 @@ export function SquarePlayer({
           ref={wrapRef}
           className="w-[70%] aspect-square sm:w-[clamp(4rem,39vh,1000rem)]  rounded-xl overflow-hidden mb-3 border border-white/10 relative select-none shadow-[0_0_40px_-8px_rgba(255,255,255,0.15)] mx-auto"
         >
-          <img
+          <TrackImage
             src={albumArt}
             alt={title}
+            fallbackSrc="/queue/sunflower.jpg"
+            loading="eager"
             className="w-full h-full object-cover"
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
           />
         </div>
 

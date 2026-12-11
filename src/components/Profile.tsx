@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { TrackImage } from "@/components/ui/TrackImage";
 import Link from "next/link";
 
 interface ProfileProps {
@@ -52,11 +53,17 @@ export function Profile({ size = "sm" }: ProfileProps) {
         aria-label="Open profile menu"
       >
         {user.avatar ? (
-          <img
+          <TrackImage
             src={user.avatar}
             alt=""
             className={`${containerClass} rounded-full border border-zinc-700 object-cover hover:border-zinc-500 transition-colors`}
-            onError={(e) => { e.currentTarget.style.display = "none"; }}
+            renderFallback={
+              <div
+                className={`${containerClass} rounded-full bg-zinc-700 border border-zinc-600 flex items-center justify-center text-[10px] font-bold text-white uppercase`}
+              >
+                {user.name?.[0] || "U"}
+              </div>
+            }
           />
         ) : (
           <div
@@ -78,11 +85,15 @@ export function Profile({ size = "sm" }: ProfileProps) {
               onClick={(e) => e.stopPropagation()}
             >
               {user.avatar ? (
-                <img
+                <TrackImage
                   src={user.avatar}
                   alt=""
                   className="w-40 h-40 rounded-full border-2 border-white/20 object-cover mx-auto mb-3"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  renderFallback={
+                    <div className="w-40 h-40 rounded-full bg-zinc-700 border-2 border-white/20 flex items-center justify-center text-4xl font-bold text-white uppercase mx-auto mb-3">
+                      {user.name?.[0] || "U"}
+                    </div>
+                  }
                 />
               ) : (
                 <div className="w-16 h-16 rounded-full bg-zinc-700 border-2 border-white/20 flex items-center justify-center text-xl font-bold text-white uppercase mx-auto mb-3">

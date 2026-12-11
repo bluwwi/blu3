@@ -1,6 +1,7 @@
 "use client";
 import { createPortal } from "react-dom";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface MembersPopupProps {
   members: Array<{ userId: string; name: string; avatar?: string }>;
@@ -34,11 +35,15 @@ export function MembersPopup({ members, isVisible, onClose, userId }: MembersPop
               >
                 <div className="flex items-center rounded-full border-2 border-white/30 shrink-0">
                   {m.avatar ? (
-                    <img
+                    <TrackImage
                       src={m.avatar}
                       alt=""
                       className="h-10 w-10 aspect-square rounded-full object-cover"
-                      onError={(e) => { e.currentTarget.style.display = "none"; }}
+                      renderFallback={
+                        <div className="h-9 w-9 rounded-full bg-violet-400/25 flex items-center justify-center text-[9px] text-violet-300 font-semibold">
+                          {m.name[0]}
+                        </div>
+                      }
                     />
                   ) : (
                     <div className="h-9 w-9 rounded-full bg-violet-400/25 flex items-center justify-center text-[9px] text-violet-300 font-semibold">

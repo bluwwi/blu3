@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface RoomBackgroundProps {
   isPlaying: boolean;
@@ -86,9 +87,10 @@ export function RoomBackground({
       className="absolute inset-0 overflow-hidden z-0"
     >
       {crossfadePrev && (
-        <img
+        <TrackImage
           src={crossfadePrev}
           alt=""
+          fallbackSrc="/queue/sunflower.jpg"
           className="absolute inset-0 w-full h-full object-cover transition-opacity duration-500"
           style={{
             filter: "blur(50px) brightness(0.7) saturate(2.75)",
@@ -96,13 +98,14 @@ export function RoomBackground({
             transformOrigin: "center center",
             opacity: fadeOut ? 0 : 1,
           }}
-          onError={(e) => { e.currentTarget.style.display = "none"; }}
         />
       )}
 
-      <img
+      <TrackImage
         src={trackImage ? trackImage : "/queue/sunflower.jpg"}
         alt=""
+        fallbackSrc="/queue/sunflower.jpg"
+        loading="eager"
         className="absolute inset-0 w-full h-full object-cover"
         style={{
           filter: "blur(50px) brightness(0.7) saturate(2.75)",

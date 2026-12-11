@@ -4,6 +4,7 @@ import { fmt } from "@/utils/formatters";
 import { Track } from "@/utils/types";
 import { Heart, MoreHorizontal, Music2, Plus } from "lucide-react";
 import { usePlaylists } from "@/hooks/usePlaylists";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface Props {
   track: Track;
@@ -44,11 +45,10 @@ export function TrackItem({
       >
         <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-white/10">
           {track.image ? (
-            <img
+            <TrackImage
               src={track.image}
               alt=""
               className="h-full w-full object-cover"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-white/55">

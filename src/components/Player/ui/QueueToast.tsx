@@ -1,5 +1,7 @@
 "use client";
 
+import { TrackImage } from "@/components/ui/TrackImage";
+
 interface QueueToastData {
   playlistName: string;
   image: string;
@@ -16,11 +18,10 @@ export function QueueToast({ data }: Props) {
       <div className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-white/[0.12] bg-white/[0.06] backdrop-blur-2xl shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)]">
         <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/10">
           {data.image ? (
-            <img
+            <TrackImage
               src={data.image}
               alt=""
               className="w-full h-full object-cover"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center text-white/40">

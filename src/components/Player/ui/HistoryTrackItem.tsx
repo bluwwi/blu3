@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "@/hooks/useIcon";
+import { TrackImage } from "@/components/ui/TrackImage";
 import { Track } from "@/utils/types";
 
 interface HistoryItem {
@@ -57,11 +58,10 @@ export function HistoryTrackItem({
         }}
         className="relative group/img shrink-0 aspect-square cursor-pointer rounded-lg"
       >
-        <img
+        <TrackImage
           src={track.image}
           alt=""
           className="h-full w-full rounded-lg object-cover transition-all duration-200 group-hover/img:brightness-50"
-          onError={(e) => { e.currentTarget.style.display = "none"; }}
         />
 
         {isActive && (

@@ -14,6 +14,7 @@ import {
 import { Track } from "@/utils/types";
 import { usePlaylists } from "@/hooks/usePlaylists";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface Props {
   isOpen: boolean;
@@ -254,11 +255,10 @@ export function SearchOverlay({
                           }}
                         >
                           {thumbSrc ? (
-                            <img
+                            <TrackImage
                               src={thumbSrc}
                               alt={track.name}
                               className="h-full w-full object-cover"
-                              onError={(e) => { e.currentTarget.style.display = "none"; }}
                             />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center">
@@ -360,11 +360,10 @@ export function SearchOverlay({
                               >
                                 <div className="h-8 w-8 shrink-0 overflow-hidden rounded bg-white/10">
                                   {thumbSrc ? (
-                                    <img
+                                    <TrackImage
                                       src={thumbSrc}
                                       alt=""
                                       className="h-full w-full object-cover"
-                                      onError={(e) => { e.currentTarget.style.display = "none"; }}
                                     />
                                   ) : (
                                     <Music2

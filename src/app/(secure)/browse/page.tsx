@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Link from "next/link";
 import { Trash2, Plus } from "lucide-react";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { TrackImage } from "@/components/ui/TrackImage";
 import { Profile } from "@/components/Profile";
 import JoinCodeInput from "@/components/JoinCodeInput";
 import { apiFetch } from "@/lib/api";
@@ -172,11 +173,10 @@ export default function BrowsePage() {
                       >
                         <div className="relative aspect-square  overflow-hidden shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)] before:absolute before:inset-0  before:pointer-events-none  before:to-transparent">
                           {room.lastTrack?.image ? (
-                            <img
+                            <TrackImage
                               src={room.lastTrack.image}
                               alt={room.name}
                               className="room-card-img rounded-md w-full h-full object-cover"
-                              onError={(e) => { e.currentTarget.src = "/queue/pfp.jpg"; }}
                             />
                           ) : (
                             <img
