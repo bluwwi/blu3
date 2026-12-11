@@ -1,10 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { RecentTrack, Track } from "@/utils/types";
-
-const WS_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace("http", "ws") ||
-  "ws://localhost:8000";
+import { fetchWsTicket, WS_URL } from "@/lib/api";
 
 export interface ChatMessage {
   id: string;
@@ -31,6 +28,7 @@ export interface PlaybackState {
   currentTime: number;
   updatedAt: number;
   anchorServerTime?: number;
+  startedAt?: number;
   positionSec?: number;
 }
 
@@ -47,6 +45,7 @@ interface PlayMessage {
   seekTo: number;
   serverTime: number;
   anchorServerTime: number;
+  startedAt?: number;
   id?: string;
   trackName?: string;
   artistName?: string;
@@ -70,6 +69,7 @@ type RoomSocketMessage =
       seekTo: number;
       serverTime: number;
       anchorServerTime: number;
+      startedAt?: number;
       id?: string;
       trackName?: string;
       artistName?: string;
@@ -107,13 +107,16 @@ type RoomSocketMessage =
       isPlaying: boolean;
       currentTime: number;
       updatedAt: number;
+      anchorServerTime?: number;
+      startedAt?: number;
       playbackMode?: PlaybackMode;
       recentTracks?: RecentTrack[];
       queue?: Track[];
     }
   | { type: "room:playback_mode"; playbackMode: PlaybackMode }
   | { type: "room:queue_update"; queue?: Track[]; recentTracks?: RecentTrack[] }
-  | { type: "track:preresolved"; videoId: string; audioUrl: string };
+  | { type: "track:preresolved"; videoId: string; audioUrl: string }
+  | { type: "error"; code?: string; message?: string };
 
 interface UseRoomSocketProps {
   roomCode: string | null;
@@ -193,6 +196,8 @@ export function useRoomSocket({
   const pendingMessagesRef = useRef<string[]>([]);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef(0);
+  const disposedRef = useRef(false);
+  const connectRef = useRef<() => void>(() => {});
   const roomCodeRef = useRef(roomCode);
   roomCodeRef.current = roomCode;
 
@@ -205,158 +210,182 @@ export function useRoomSocket({
     }
   }, []);
 
+  const scheduleReconnect = useCallback(() => {
+    if (disposedRef.current) return;
+    const attempt = reconnectAttemptRef.current;
+    const delay = Math.min(1000 * Math.pow(2, attempt), 30000);
+    reconnectAttemptRef.current = attempt + 1;
+    reconnectTimerRef.current = setTimeout(() => connectRef.current(), delay);
+  }, []);
+
+  const handleMessage = useCallback((event: MessageEvent) => {
+    let msg: RoomSocketMessage;
+    try {
+      msg = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    switch (msg.type) {
+      case "clock_sync": {
+        const offset = msg.serverTime - Date.now();
+        clockOffsetRef.current = offset;
+        setClockOffsetMs(offset);
+        break;
+      }
+      case "room:joined":
+        setIsHost(msg.isHost);
+        setIsHostActive(msg.isHostActive ?? true);
+        setMembers(msg.members ?? []);
+        if (msg.playback) {
+          const pb = msg.playback;
+          setPlayback({ ...pb, anchorServerTime: pb.anchorServerTime ?? pb.updatedAt, positionSec: pb.currentTime });
+        } else {
+          setPlayback(null);
+        }
+        if (msg.playbackMode) setPlaybackModeState(msg.playbackMode);
+        if (msg.recentTracks) setRecentTracks(msg.recentTracks);
+        if (msg.queue) setQueue(msg.queue);
+        setInitialDataLoaded(true);
+        if (msg.playback?.videoId) {
+          window.setTimeout(() => {
+            safeSend(JSON.stringify({ type: "playback:sync_request" }));
+          }, 0);
+        }
+        break;
+      case "host:active_changed":
+        setIsHostActive(msg.isHostActive);
+        break;
+      case "room:member_joined":
+        setMembers(msg.members ?? []);
+        if (msg.user) onMemberJoinedRef.current?.(msg.user);
+        break;
+      case "room:member_left":
+        setMembers(msg.members ?? []);
+        break;
+      case "chat:message":
+        setMessages((prev) => [...prev.slice(-199), msg.message]);
+        if (!chatOpenRef.current) setUnreadChatCount((c) => c + 1);
+        break;
+      case "play":
+        setPlayback({
+          videoId: msg.videoId ?? null,
+          source: msg.source ?? "youtube",
+          trackName: msg.trackName ?? "",
+          artistName: msg.artistName ?? "",
+          image: msg.image ?? "",
+          isPlaying: true,
+          currentTime: msg.seekTo ?? 0,
+          updatedAt: msg.serverTime,
+          anchorServerTime: msg.anchorServerTime,
+          startedAt: msg.startedAt,
+          positionSec: msg.seekTo ?? 0,
+        });
+        if (msg.recentTracks) setRecentTracks(msg.recentTracks);
+        onPlayRef.current?.(msg);
+        break;
+      case "pause":
+        setPlayback((prev) =>
+          prev
+            ? { ...prev, isPlaying: false, updatedAt: msg.serverTime, anchorServerTime: msg.anchorServerTime, positionSec: msg.positionSec, currentTime: msg.positionSec }
+            : prev,
+        );
+        onPauseRef.current?.(msg);
+        break;
+      case "seek":
+        setPlayback((prev) =>
+          prev
+            ? {
+                ...prev,
+                currentTime: msg.seekTo ?? prev.currentTime,
+                updatedAt: msg.serverTime,
+                anchorServerTime: msg.anchorServerTime,
+                positionSec: msg.seekTo ?? prev.positionSec,
+              }
+            : prev,
+        );
+        onSeekRef.current?.(msg);
+        break;
+      case "playback:sync":
+        setPlayback({
+          videoId: msg.videoId ?? null,
+          source: msg.source ?? "youtube",
+          trackName: msg.trackName ?? "",
+          artistName: msg.artistName ?? "",
+          image: msg.image ?? "",
+          isPlaying: Boolean(msg.isPlaying),
+          currentTime: msg.currentTime ?? 0,
+          updatedAt: msg.updatedAt ?? Date.now(),
+          anchorServerTime: msg.anchorServerTime ?? msg.updatedAt ?? Date.now(),
+          startedAt: msg.startedAt,
+          positionSec: msg.currentTime ?? 0,
+        });
+        if (msg.playbackMode) setPlaybackModeState(msg.playbackMode);
+        if (msg.recentTracks) setRecentTracks(msg.recentTracks);
+        if (msg.queue) setQueue(msg.queue);
+        onPlaybackSyncRef.current?.(msg, getSyncedTime);
+        break;
+      case "room:playback_mode":
+        setPlaybackModeState(msg.playbackMode);
+        break;
+      case "room:queue_update":
+        if (msg.queue) setQueue(msg.queue);
+        if (msg.recentTracks) setRecentTracks(msg.recentTracks);
+        break;
+      case "track:preresolved":
+        onPreResolvedRef.current?.(msg.videoId, msg.audioUrl);
+        break;
+    }
+  }, [getSyncedTime, safeSend]);
+
   const connectWs = useCallback(() => {
     const code = roomCodeRef.current;
-    if (!code) return;
-    const token = localStorage.getItem("blu3_token");
-    if (!token) return;
+    if (!code || disposedRef.current) return;
 
-    const wsUrl = `${WS_URL}/ws?token=${encodeURIComponent(token)}&room=${code}`;
-    const ws = new WebSocket(wsUrl);
-    wsRef.current = ws;
+    void (async () => {
+      const ticket = await fetchWsTicket(code);
+      if (disposedRef.current || roomCodeRef.current !== code) return;
 
-    ws.onopen = () => {
-      setConnected(true);
-      reconnectAttemptRef.current = 0;
-      const pending = pendingMessagesRef.current;
-      pendingMessagesRef.current = [];
-      for (const msg of pending) {
-        ws.send(msg);
-      }
-    };
-    ws.onclose = () => {
-      setConnected(false);
-      const attempt = reconnectAttemptRef.current;
-      const delay = Math.min(1000 * Math.pow(2, attempt), 30000);
-      reconnectAttemptRef.current = attempt + 1;
-      reconnectTimerRef.current = setTimeout(connectWs, delay);
-    };
-    ws.onerror = (e) => {
-    };
-    ws.onmessage = (event) => {
-      let msg: RoomSocketMessage;
-      try {
-        msg = JSON.parse(event.data);
-      } catch {
+      if (!ticket) {
+        scheduleReconnect();
         return;
       }
 
-      switch (msg.type) {
-        case "clock_sync": {
-          const offset = msg.serverTime - Date.now();
-          clockOffsetRef.current = offset;
-          setClockOffsetMs(offset);
-          break;
+      const wsUrl = `${WS_URL}/ws?ticket=${encodeURIComponent(ticket)}&room=${encodeURIComponent(code)}`;
+      const ws = new WebSocket(wsUrl);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setConnected(true);
+        reconnectAttemptRef.current = 0;
+        const pending = pendingMessagesRef.current;
+        pendingMessagesRef.current = [];
+        for (const msg of pending) {
+          ws.send(msg);
         }
-        case "room:joined":
-          setIsHost(msg.isHost);
-          setIsHostActive(msg.isHostActive ?? true);
-          setMembers(msg.members ?? []);
-          if (msg.playback) {
-            const pb = msg.playback;
-            setPlayback({ ...pb, anchorServerTime: pb.anchorServerTime ?? pb.updatedAt, positionSec: pb.currentTime });
-          } else {
-            setPlayback(null);
-          }
-          if (msg.playbackMode) setPlaybackModeState(msg.playbackMode);
-          if (msg.recentTracks) setRecentTracks(msg.recentTracks);
-          if (msg.queue) setQueue(msg.queue);
-          setInitialDataLoaded(true);
-          if (msg.playback?.videoId) {
-            window.setTimeout(() => {
-              safeSend(JSON.stringify({ type: "playback:sync_request" }));
-            }, 0);
-          }
-          break;
-        case "host:active_changed":
-          setIsHostActive(msg.isHostActive);
-          break;
-        case "room:member_joined":
-          setMembers(msg.members ?? []);
-          if (msg.user) onMemberJoinedRef.current?.(msg.user);
-          break;
-        case "room:member_left":
-          setMembers(msg.members ?? []);
-          break;
-        case "chat:message":
-          setMessages((prev) => [...prev.slice(-199), msg.message]);
-          if (!chatOpenRef.current) setUnreadChatCount((c) => c + 1);
-          break;
-        case "play":
-          setPlayback({
-            videoId: msg.videoId ?? null,
-            source: msg.source ?? "youtube",
-            trackName: msg.trackName ?? "",
-            artistName: msg.artistName ?? "",
-            image: msg.image ?? "",
-            isPlaying: true,
-            currentTime: msg.seekTo ?? 0,
-            updatedAt: msg.serverTime,
-            anchorServerTime: msg.anchorServerTime,
-            positionSec: msg.seekTo ?? 0,
-          });
-          if (msg.recentTracks) setRecentTracks(msg.recentTracks);
-          onPlayRef.current?.(msg);
-          break;
-        case "pause":
-          setPlayback((prev) =>
-            prev
-              ? { ...prev, isPlaying: false, updatedAt: msg.serverTime, anchorServerTime: msg.anchorServerTime, positionSec: msg.positionSec, currentTime: msg.positionSec }
-              : prev,
-          );
-          onPauseRef.current?.(msg);
-          break;
-        case "seek":
-          setPlayback((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  currentTime: msg.seekTo ?? prev.currentTime,
-                  updatedAt: msg.serverTime,
-                  anchorServerTime: msg.anchorServerTime,
-                  positionSec: msg.seekTo ?? prev.positionSec,
-                }
-              : prev,
-          );
-          onSeekRef.current?.(msg);
-          break;
-        case "playback:sync":
-          setPlayback({
-            videoId: msg.videoId ?? null,
-            source: (msg as any).source ?? "youtube",
-            trackName: msg.trackName ?? "",
-            artistName: msg.artistName ?? "",
-            image: msg.image ?? "",
-            isPlaying: Boolean(msg.isPlaying),
-            currentTime: msg.currentTime ?? 0,
-            updatedAt: msg.updatedAt ?? Date.now(),
-            anchorServerTime: (msg as any).anchorServerTime ?? msg.updatedAt ?? Date.now(),
-            positionSec: msg.currentTime ?? 0,
-          });
-          if (msg.playbackMode) setPlaybackModeState(msg.playbackMode);
-          if (msg.recentTracks) setRecentTracks(msg.recentTracks);
-          if (msg.queue) setQueue(msg.queue);
-          onPlaybackSyncRef.current?.(msg, getSyncedTime);
-          break;
-        case "room:playback_mode":
-          setPlaybackModeState(msg.playbackMode);
-          break;
-        case "room:queue_update":
-          if (msg.queue) setQueue(msg.queue);
-          if (msg.recentTracks) setRecentTracks(msg.recentTracks);
-          break;
-        case "track:preresolved":
-          onPreResolvedRef.current?.(msg.videoId, msg.audioUrl);
-          break;
-      }
-    };
-  }, []);
+      };
+      ws.onclose = () => {
+        if (wsRef.current === ws) wsRef.current = null;
+        if (disposedRef.current || roomCodeRef.current !== code) return;
+        setConnected(false);
+        scheduleReconnect();
+      };
+      ws.onerror = () => {};
+      ws.onmessage = handleMessage;
+    })();
+  }, [handleMessage, scheduleReconnect]);
+
+  connectRef.current = connectWs;
 
   useEffect(() => {
+    disposedRef.current = false;
     connectWs();
     return () => {
+      disposedRef.current = true;
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
       wsRef.current?.close();
+      wsRef.current = null;
     };
   }, [connectWs, roomCode]);
 
@@ -426,8 +455,12 @@ export function useRoomSocket({
   );
 
   const sendTrackEnded = useCallback(
-    (currentTime: number) => {
-      safeSend(JSON.stringify({ type: "playback:ended", currentTime }));
+    (videoId: string, startedAt?: number) => {
+      safeSend(JSON.stringify({
+        type: "playback:ended",
+        videoId,
+        ...(typeof startedAt === "number" ? { startedAt } : {}),
+      }));
     },
     [safeSend],
   );

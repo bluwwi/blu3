@@ -89,7 +89,7 @@ Create a `.env.local` file. Only one variable is required:
 NEXT_PUBLIC_API_URL    URL of the blu3-server instance (default: http://localhost:8000)
 ```
 
-The WebSocket URL is **derived** from `NEXT_PUBLIC_API_URL` — `useRoomSocket.ts` does `API_URL.replace("http", "ws")`, so `http://localhost:8000` becomes `ws://localhost:8000`. You do not need a separate `NEXT_PUBLIC_WS_URL`.
+The WebSocket URL is **derived** from `NEXT_PUBLIC_API_URL` — `src/lib/api.ts` does `API_URL.replace(/^http/, "ws")`, so `http://localhost:8000` becomes `ws://localhost:8000`. You do not need a separate `NEXT_PUBLIC_WS_URL`.
 
 > Make sure the server's `FRONTEND_URL` / `CORS_ORIGINS` include your client origin (e.g. `http://localhost:3000`), otherwise auth cookies and CORS will silently fail. The server defaults already include it.
 
@@ -112,10 +112,10 @@ bun run start
 
 The client never talks to YouTube/JioSaavn directly — every request goes through `blu3-server`:
 
-- **REST** — base URL is `NEXT_PUBLIC_API_URL` (defaulted everywhere it's used, e.g. `src/hooks/useRoom.ts`, `src/hooks/usePlaylists.tsx`, `src/app/(secure)/room/[code]/page.tsx`). All browser fetches use `credentials: "include"` for the better-auth session cookie.
-- **WebSocket** — `src/hooks/useRoomSocket.ts` connects to `ws://<API_URL>/ws?token=<sessionToken>&room=<CODE>`. See the [WS Protocol section](https://github.com/bluwwi/blu3-server/blob/main/README.md#websocket-protocol) of the server README for the full client→server / server→client message reference.
-- **Auth** — `src/lib/auth-client.ts` is the better-auth client. Sign-in buttons live in `src/components/LoginPopup.tsx`; the desktop OAuth handoff uses `GET /api/auth/desktop-redirect` on the server (still referenced by `LoginPopup.tsx` and `src/app/login/page.tsx` for the `blu3://` protocol, though the Electron shell itself is no longer in this repo).
-- **Audio** — the `<audio>` element's `src` points at `GET /api/audio/:videoId?token=<sessionToken>` on the server, which proxies the underlying CDN stream with `Range` support.
+- **REST** — go through `apiFetch` in `src/lib/api.ts`, which prefixes `NEXT_PUBLIC_API_URL` and always sends `credentials: "include"` for the better-auth session cookie.
+- **WebSocket** — `src/hooks/useRoomSocket.ts` first calls `POST /api/ws-ticket`, then connects to `ws://<API_URL>/ws?ticket=<ticket>&room=<CODE>`. Tickets are single-use and expire after 60 seconds; the session token never appears in a URL. See the [WS Protocol section](https://github.com/bluwwi/blu3-server/blob/main/README.md#websocket-protocol) of the server README for the full client→server / server→client message reference.
+- **Auth** — `src/lib/auth-client.ts` is the better-auth client. Sign-in buttons live in `src/components/LoginPopup.tsx`; the desktop OAuth handoff uses `GET /api/auth/desktop-redirect` on the server (still referenced by `LoginPopup.tsx` and `src/app/login/page.tsx` for the `blu3://` protocol, though the Electron shell itself is no longer in this repo). The web client keeps no token in `localStorage`; if a session check fails transiently, auth state is left untouched and re-checked on focus.
+- **Audio** — the `<audio>` element's `src` points at `GET /api/audio/:videoId` on the server, which proxies the underlying CDN stream with `Range` support. The element uses `crossOrigin="use-credentials"` so the session cookie is attached without putting a token in the URL.
 
 The client also has two of its own Next.js route handlers under `src/app/api/` that proxy/server-render for the backend: `api/search` (passes search queries through to the server) and `api/og` (renders OpenGraph metadata for room share links).
 

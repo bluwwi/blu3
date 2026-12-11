@@ -11,6 +11,7 @@ import { resolveLink } from "@/utils/ytdl";
 
 import { useSearch } from "@/hooks/useSearch";
 import { useSuggestions } from "@/hooks/useSuggestions";
+import { apiFetch } from "@/lib/api";
 import { onVisibilityChange } from "@/utils/visibilityCoordinator";
 import { RoomBackground } from "@/components/Player/ui/RoomBackground";
 import { Track, PlayerState } from "@/utils/types";
@@ -48,13 +49,8 @@ export default function RoomPage() {
 
   const player = usePlayerState();
   setPlayerStateRef.current = player.setPlayerState;
-  const token =
-    typeof window !== "undefined"
-      ? (localStorage.getItem("blu3_token") ?? undefined)
-      : undefined;
 
   const engine = usePlayerEngine({
-    token,
     nowPlaying: player.nowPlaying,
     isPlaying: player.playing,
     volume: player.volume,
@@ -227,12 +223,7 @@ export default function RoomPage() {
   useEffect(() => {
     if (!connected || !joined || !queuePlaylistId) return;
 
-    const token = localStorage.getItem("blu3_token");
-    if (!token) return;
-
-    fetch(`${API_URL}/api/playlists/${queuePlaylistId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
+    apiFetch(`/api/playlists/${queuePlaylistId}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.tracks && data.tracks.length > 0) {
@@ -431,9 +422,7 @@ export default function RoomPage() {
     }
     queueAdvanceLockRef.current = activeKey;
 
-    sendTrackEnded(
-      activeTrack.duration_ms ? activeTrack.duration_ms / 1000 : 0,
-    );
+    sendTrackEnded(activeTrack.videoId);
 
     const isCurrentQueueTrack =
       currentQueueTrack.videoId === activeTrack.videoId ||
@@ -1100,8 +1089,8 @@ export default function RoomPage() {
   );
 
   const handleResolveLink = useCallback(
-    (url: string) => resolveLink(url, token),
-    [token],
+    (url: string) => resolveLink(url),
+    [],
   );
 
   const popularGenres = [

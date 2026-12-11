@@ -2,6 +2,7 @@
 
 import { Loader2, Search, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface Props {
   value: string;
@@ -68,11 +69,11 @@ export function SearchInput({
         ) : null}
         <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-white/10 text-[11px] font-semibold text-white">
           {avatarUrl ? (
-            <img
+            <TrackImage
               src={avatarUrl}
               alt={avatarLabel}
               className="h-full w-full object-cover"
-              onError={(e) => { e.currentTarget.style.display = "none"; }}
+              renderFallback={avatarLabel.slice(0, 1).toUpperCase()}
             />
           ) : (
             avatarLabel.slice(0, 1).toUpperCase()

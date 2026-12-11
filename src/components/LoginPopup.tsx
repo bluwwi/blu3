@@ -91,7 +91,7 @@ function LoginPopup() {
       window.navigator.userAgent.includes("Electron");
     const callbackURL = isElectron
       ? `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/auth/desktop-redirect`
-      : window.location.origin;
+      : `${window.location.origin}/browse`;
     authClient.signIn.social({ provider, callbackURL });
   };
 
@@ -108,9 +108,9 @@ function LoginPopup() {
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, loading } = useAuth();
+  const { user, loading, error } = useAuth();
   const [mounted, setMounted] = useState(false);
-  const [showPopup, setShowPopup] = useState(true);
+  const [showPopup, setShowPopup] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
@@ -119,6 +119,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loading && !user) {
+      if (error) return;
       if (pathname.startsWith("/room/")) {
         setRedirecting(true);
         router.replace(`/login?returnUrl=${encodeURIComponent(pathname)}`);
@@ -135,7 +136,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         setShowPopup(false);
       }
     }
-  }, [user, loading, pathname, router]);
+  }, [user, loading, error, pathname, router]);
 
   useEffect(() => {
     const onError = (e: Event) => {

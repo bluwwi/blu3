@@ -2,8 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { Track } from "@/utils/types";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface PlaylistsContextType {
   likedTrackIds: Set<string>;
@@ -19,17 +18,12 @@ export function PlaylistsProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refreshLikedIds = useCallback(async () => {
-    const token = localStorage.getItem("blu3_token");
-    if (!token) {
-      setLikedTrackIds(new Set());
-      setLoading(false);
-      return;
-    }
-
     try {
-      const res = await fetch(`${API_URL}/api/playlists/liked/ids`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch("/api/playlists/liked/ids");
+      if (res.status === 401) {
+        setLikedTrackIds(new Set());
+        return;
+      }
       const data = await res.json();
       if (data.ids) {
         setLikedTrackIds(new Set(data.ids));
@@ -45,9 +39,6 @@ export function PlaylistsProvider({ children }: { children: React.ReactNode }) {
   }, [refreshLikedIds]);
 
   const toggleLike = useCallback(async (track: Track) => {
-    const token = localStorage.getItem("blu3_token");
-    if (!token) return;
-
     const videoId = track.videoId;
 
     setLikedTrackIds((prev) => {
@@ -62,11 +53,10 @@ export function PlaylistsProvider({ children }: { children: React.ReactNode }) {
 
     try {
       const artistName = track.artists?.map(a => a.name).join(", ") || "Unknown Artist";
-      const res = await fetch(`${API_URL}/api/playlists/liked/toggle`, {
+      const res = await apiFetch("/api/playlists/liked/toggle", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           videoId,

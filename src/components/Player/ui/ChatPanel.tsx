@@ -3,6 +3,7 @@ import { Track } from "@/utils/types";
 import { Play, Pause, SkipBack, SkipForward, X, Smile } from "lucide-react";
 import Icon from "@/hooks/useIcon";
 import { ScrollArea } from "@/components/ui/ScrollArea";
+import { TrackImage } from "@/components/ui/TrackImage";
 import { GifPicker } from "./GifPicker";
 
 interface Message {
@@ -78,11 +79,15 @@ export function ChatPanel({
           <div key={msg.id} className="flex my-2 flex-col items-start gap-2">
             <div className="flex gap-2 items-center">
               {msg.avatar ? (
-                <img
+                <TrackImage
                   src={msg.avatar}
                   alt=""
                   className="h-6 w-6 rounded-full object-cover shrink-0 mt-0.5"
-                  onError={(e) => { e.currentTarget.style.display = "none"; }}
+                  renderFallback={
+                    <div className="h-6 w-6 rounded-full bg-violet-400/20 flex items-center justify-center text-[10px] text-violet-300 shrink-0 mt-0.5 font-bold">
+                      {msg.name[0]?.toUpperCase()}
+                    </div>
+                  }
                 />
               ) : (
                 <div className="h-6 w-6 rounded-full bg-violet-400/20 flex items-center justify-center text-[10px] text-violet-300 shrink-0 mt-0.5 font-bold">

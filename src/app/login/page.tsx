@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { VideoBackground } from "@/components/VideoBackground";
 import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/hooks/useAuth";
 
 function GoogleLogo() {
   return (
@@ -35,6 +38,23 @@ function DiscordLogo() {
 }
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { user, loading } = useAuth();
+
+  useEffect(() => {
+    if (loading || !user) return;
+    const params = new URLSearchParams(window.location.search);
+    const returnUrl = params.get("returnUrl");
+    const destination =
+      returnUrl &&
+      returnUrl.startsWith("/") &&
+      !returnUrl.startsWith("//") &&
+      returnUrl !== "/login"
+        ? returnUrl
+        : "/browse";
+    router.replace(destination);
+  }, [user, loading, router]);
+
   const handleLogin = (provider: "google" | "discord") => {
     const params = new URLSearchParams(window.location.search);
     const returnUrl = params.get("returnUrl");

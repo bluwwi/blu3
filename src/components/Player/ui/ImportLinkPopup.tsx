@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2, Music2 } from "lucide-react";
 import { Track } from "@/utils/types";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface ImportLinkPopupProps {
   isVisible: boolean;
@@ -127,11 +128,10 @@ export function ImportLinkPopup({
             <div className="flex items-center gap-3 px-3 py-3">
               <div className="relative aspect-square w-14 shrink-0 overflow-hidden rounded-lg bg-white/10">
                 {resolvedTrack.image ? (
-                  <img
+                  <TrackImage
                     src={resolvedTrack.image}
                     alt={resolvedTrack.name}
                     className="h-full w-full object-cover"
-                    onError={(e) => { e.currentTarget.style.display = "none"; }}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">

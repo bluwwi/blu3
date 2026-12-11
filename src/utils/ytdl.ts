@@ -31,22 +31,19 @@ export async function resolveTrackSource(
   videoId: string,
   name: string,
   artists?: string,
-  token?: string,
   duration?: number,
   source?: string,
   signal?: AbortSignal,
 ): Promise<{ source: string; audioUrl?: string; videoId: string; image?: string }> {
   return withLimit(async () => {
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-    };
-    if (token) headers["Authorization"] = `Bearer ${token}`;
-
     for (let attempt = 0; attempt <= 3; attempt++) {
       try {
         const res = await fetch(`${API_URL}/api/resolve`, {
           method: "POST",
-          headers,
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({ videoId, name, artists, duration, source }),
           signal,
         });
@@ -82,17 +79,14 @@ export async function resolveTrackSource(
 
 export async function resolveLink(
   url: string,
-  token?: string,
 ): Promise<{ videoId: string; name: string; artist: string; image: string; source: string } | null> {
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (token) headers["Authorization"] = `Bearer ${token}`;
-
   try {
     const res = await fetch(`${API_URL}/api/resolve-link`, {
       method: "POST",
-      headers,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ url }),
     });
     if (!res.ok) return null;

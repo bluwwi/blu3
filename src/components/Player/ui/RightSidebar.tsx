@@ -8,6 +8,7 @@ import { SharePopup } from "./SharePopup";
 import { Track } from "@/utils/types";
 import { RoomTheme, getRoomThemeVars } from "@/utils/roomHelpers";
 import { Icon } from "@/hooks/useIcon";
+import { TrackImage } from "@/components/ui/TrackImage";
 
 interface Member {
   userId: string;
@@ -167,10 +168,15 @@ export function RightSidebar({
                       className="flex items-center rounded-full -ml-2.5 h-6 w-6"
                     >
                       {m.avatar ? (
-                        <img
+                        <TrackImage
                           src={m.avatar}
                           alt="hello"
                           className="h-6 w-6 aspect-square rounded-full border border-white/60 object-cover"
+                          renderFallback={
+                            <div className="h-5 w-5 aspect-square rounded-full bg-violet-400/25 flex items-center justify-center text-[8px] text-violet-300 font-semibold">
+                              {m.name[0]}
+                            </div>
+                          }
                         />
                       ) : (
                         <div className="h-5 w-5 aspect-square rounded-full bg-violet-400/25 flex items-center justify-center text-[8px] text-violet-300 font-semibold">
