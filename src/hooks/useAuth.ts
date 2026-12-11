@@ -13,7 +13,7 @@ export interface AuthUser {
 }
 
 export function useAuth() {
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { data: session, isPending, error, refetch } = authClient.useSession();
 
   // Re-check the cookie when the tab regains focus. Never delete local state
   // on a failed/aborted request: a single network blip used to look like a
@@ -51,5 +51,5 @@ export function useAuth() {
     await authClient.signOut();
   }, []);
 
-  return { user, loading, login, logout };
+  return { user, loading, error, login, logout };
 }

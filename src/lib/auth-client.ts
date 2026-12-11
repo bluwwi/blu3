@@ -6,6 +6,6 @@ export const authClient = createAuthClient({
   baseURL: `${API_URL}/api/auth`,
   fetchOptions: {
     credentials: "include",
-    retryAttempt: 0,
+    retry: { type: "linear", attempts: 2, delay: 400 },
   },
 });

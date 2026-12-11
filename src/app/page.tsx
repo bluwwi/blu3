@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { RoomStars } from "@/components/Player/ui/RoomStars";
 import { StarIcon, XLogoIcon } from "@phosphor-icons/react";
@@ -10,14 +9,7 @@ import { VideoBackground } from "@/components/VideoBackground";
 import Icon from "@/hooks/useIcon";
 
 export default function Home() {
-  const router = useRouter();
-  const { user, loading } = useAuth();
-
-  useEffect(() => {
-    if (!loading && user) {
-      router.replace("/browse");
-    }
-  }, [user, loading, router]);
+  const { user } = useAuth();
 
   const [starsMounted, setStarsMounted] = useState(false);
 
@@ -79,17 +71,17 @@ export default function Home() {
                         </div>
                       </div>
                       <div className="flex relative flex-col w-full gap-2.5">
-                        <Link href="/login" className="btn-get-started">
+                        <Link href={user ? "/browse" : "/login"} className="btn-get-started">
                           <span className="music-note py-2">
                               <path d="M9.09 2a.9.9 0 0 1 .99.827l7.19 4.727a.9.9 0 0 1-.125 1.6l-7.19 4.727a9 9 0 0 1-9-9L9.99 3.72a9 9 0 0 1-.01-.827zM22.29 6c0 1.27-.1 2.54-.29 3.71l.01.25L22 10l-1.71 5.33a1.8 1.8 0 0 1-1.72.88l-4.16-2.72a1.8 1.8 0 0 1-.88-1.72L12 14l-4.29-3.25c-.19-.14-.25-.31-.25-.49s.06-.35.18-.49l4.27-3.25L5.49 8.5c-.16-.32-.11-.66.08-.9l.01-.25z"/>
                               <circle cx="9" cy="6" r="3"/>
                           </span>
                         </Link>
                         <Link
-                          href="/login"
+                          href={user ? "/browse" : "/login"}
                           className="text-xs sm:text-sm underline underline-offset-4 text-white/80 font-normal hover:text-white transition-all duration-300 text-center sm:text-left"
                         >
-                          Already logged in?
+                          {user ? "Continue to your rooms" : "Already logged in?"}
                         </Link>
                       </div>
 
