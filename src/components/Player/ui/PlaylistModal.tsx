@@ -7,8 +7,7 @@ import { ImportStatus } from "./ImportToast";
 import { Link as LinkIcon, Heart } from "@phosphor-icons/react";
 import { Track } from "@/utils/types";
 import { TrackImage } from "@/components/ui/TrackImage";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import { apiFetch } from "@/lib/api";
 
 interface Props {
   open: boolean;
@@ -75,12 +74,9 @@ export function PlaylistModal({
   }, [open, onClose]);
 
   async function fetchLikedInfo() {
-    const token = localStorage.getItem("blu3_token");
-    if (!token) return;
     try {
-      const res = await fetch(`${API_URL}/api/playlists`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch("/api/playlists");
+      if (!res.ok) return;
       const data = await res.json();
       if (data.playlists) {
         const liked = data.playlists.find((p: any) => p.isLiked);
@@ -147,16 +143,18 @@ export function PlaylistModal({
     setImporting(true);
     setImportError("");
     onImportStatus({ type: "importing" });
-    const token = localStorage.getItem("blu3_token");
     try {
-      const res = await fetch(`${API_URL}/api/playlists/import`, {
+      const res = await apiFetch("/api/playlists/import", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: importUrl.trim() }),
       });
+      if (res.status === 401) {
+        const msg = "Please sign in again.";
+        setImportError(msg);
+        onImportStatus({ type: "error", error: msg });
+        return;
+      }
       const data = await res.json();
       if (res.ok && data.tracks) {
         for (const t of data.tracks.reverse()) {

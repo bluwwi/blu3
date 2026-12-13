@@ -2,6 +2,7 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Track } from "@/utils/types";
 import { usePlaylists } from "@/hooks/usePlaylists";
+import { apiFetch } from "@/lib/api";
 import { Icon } from "@/hooks/useIcon";
 import { Trash2, Plus } from "lucide-react";
 import { PlaylistModal } from "./PlaylistModal";
@@ -98,14 +99,9 @@ export function QueueAndHistory({
   });
 
   const handleQueuePlaylist = async (playlistId: string) => {
-    const token = localStorage.getItem("blu3_token");
-    if (!token) return;
     try {
-      const API_URL =
-        process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const res = await fetch(`${API_URL}/api/playlists/${playlistId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const res = await apiFetch(`/api/playlists/${playlistId}`);
+      if (!res.ok) return;
       const data = await res.json();
       if (data.tracks && data.tracks.length > 0) {
         [...data.tracks].reverse().forEach((t: any) => {
